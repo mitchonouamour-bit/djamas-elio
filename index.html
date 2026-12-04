@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f8fafc;color:#0f172a}
 .hidden{display:none!important}
-.box{max-width:480px;margin:0 auto;padding:16px}
+.box{max-width:480px;margin:0 auto;padding:16px 16px 90px}
 h1{color:#2563eb;text-align:center;margin-bottom:4px}
 .sub{text-align:center;color:#64748b;margin-bottom:24px}
 header{background:#2563eb;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
@@ -37,6 +37,7 @@ button{font-size:16px;border:0;border-radius:10px;padding:12px;font-weight:bold;
 .r-sl.on{background:#dc2626;border-color:#dc2626}
 .r-be.on{background:#64748b;border-color:#64748b}
 .r-en.on{background:#2563eb;border-color:#2563eb}
+.per button.on{background:#2563eb;border-color:#2563eb}
 label{display:block;font-size:13px;color:#64748b;margin-top:10px}
 select,input,textarea{width:100%;padding:12px;margin:4px 0;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;font-family:inherit;background:#fff}
 .calc{background:#eff6ff;border-radius:10px;padding:10px;font-size:14px;margin-top:10px}
@@ -46,6 +47,15 @@ select,input,textarea{width:100%;padding:12px;margin:4px 0;border:1px solid #cbd
 .mini button{flex:1;padding:8px;font-size:13px;background:#e2e8f0;color:#0f172a}
 h2{margin:8px 0}
 small{color:#64748b}
+#tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #e2e8f0}
+#tabs button{flex:1;background:none;color:#64748b;border-radius:0;padding:16px 0;font-size:15px}
+#tabs button.on{color:#2563eb;box-shadow:inset 0 3px 0 #2563eb}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.grille .carte{margin:0;text-align:center}
+.v{font-size:20px;font-weight:bold;margin-top:4px}
+.gros{font-size:30px}
+svg{width:100%;height:auto;display:block}
+.leg{display:flex;justify-content:space-around;font-size:13px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -63,6 +73,8 @@ small{color:#64748b}
 <div id="app" class="hidden">
 <header><b>DJAMAS ELIO</b><button id="btnQuitter">Déconnexion</button></header>
 <div class="box">
+
+<div id="pageJournal">
 
 <div id="vueSemaine">
 <div class="nav"><button class="fl" id="prev">◀</button><div id="titreSemaine"></div><button class="fl" id="next">▶</button></div>
@@ -128,6 +140,25 @@ small{color:#64748b}
 </div>
 
 </div>
+
+<div id="pageStats" class="hidden">
+<h2>Statistiques</h2>
+<div class="choix per" id="cPer">
+<button class="on" data-v="semaine">Semaine</button>
+<button data-v="mois">Mois</button>
+<button data-v="annee">Année</button>
+<button data-v="tout">Tout</button>
+</div>
+<div class="nav" style="margin-top:12px"><button class="fl" id="sPrev">◀</button><div id="sTitre"></div><button class="fl" id="sNext">▶</button></div>
+<div id="sContenu"></div>
+</div>
+
+</div>
+
+<nav id="tabs">
+<button class="on" data-p="journal">Journal</button>
+<button data-p="stats">Stats</button>
+</nav>
 </div>
 
 <script type="module">
@@ -150,6 +181,8 @@ const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 
 const JOURS = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi"];
+const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+const MC = ["Jan","Fév","Mar","Avr","Mai","Juin","Juil","Août","Sep","Oct","Nov","Déc"];
 const pad = x => String(x).padStart(2,"0");
 const iso = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const jj = d => pad(d.getDate())+"/"+pad(d.getMonth()+1);
@@ -162,6 +195,7 @@ const val = v => v==null?"":v;
 function lundi(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
 
 let user=null, trades=[], stop=null, semaine=lundi(new Date()), jourSel=null, editId=null, sens="BUY", resultat="encours";
+let per="semaine", ref=new Date();
 
 function montrer(nom){
   ["vueSemaine","vueJour","vueForm"].forEach(v=>$(v).classList.toggle("hidden", v!==nom));
@@ -169,9 +203,17 @@ function montrer(nom){
   if(nom==="vueJour") rendreJour();
   window.scrollTo(0,0);
 }
+function page(nom){
+  $("pageJournal").classList.toggle("hidden", nom!=="journal");
+  $("pageStats").classList.toggle("hidden", nom!=="stats");
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.p===nom));
+  if(nom==="stats") rendreStats();
+  window.scrollTo(0,0);
+}
 function rafraichir(){
   if(!$("vueSemaine").classList.contains("hidden")) rendreSemaine();
   if(!$("vueJour").classList.contains("hidden")) rendreJour();
+  if(!$("pageStats").classList.contains("hidden")) rendreStats();
 }
 
 function rendreSemaine(){
@@ -258,72 +300,69 @@ function ouvrirForm(t){
   montrer("vueForm");
 }
 
-document.querySelectorAll("#cSens button").forEach(b=>b.onclick=()=>{sens=b.dataset.v;marquer("#cSens",sens);});
-document.querySelectorAll("#cRes button").forEach(b=>b.onclick=()=>{resultat=b.dataset.v;marquer("#cRes",resultat);});
-["fEntry","fSL","fTP","fPip"].forEach(id=>$(id).oninput=calcul);
-$("fInstr").oninput=()=>{$("fPip").value=pipDefaut($("fInstr").value);calcul();};
-
-$("prev").onclick=()=>{semaine.setDate(semaine.getDate()-7);rendreSemaine();};
-$("next").onclick=()=>{semaine.setDate(semaine.getDate()+7);rendreSemaine();};
-$("jours").onclick=e=>{const c=e.target.closest(".jour");if(!c)return;jourSel=c.dataset.date;montrer("vueJour");};
-$("retourSemaine").onclick=()=>montrer("vueSemaine");
-$("btnNouveau").onclick=()=>ouvrirForm(null);
-$("retourJour").onclick=()=>montrer("vueJour");
-$("btnAnnuler").onclick=()=>montrer("vueJour");
-$("listeTrades").onclick=async e=>{
-  const b=e.target.closest("button"); if(!b)return;
-  const id=b.dataset.id;
-  if(b.dataset.a==="edit") ouvrirForm(trades.find(t=>t.id===id));
-  if(b.dataset.a==="del" && confirm("Supprimer ce trade ?")){
-    try{ await deleteDoc(doc(db,"users",user.uid,"trades",id)); }catch(err){ alert("Erreur : "+err.code); }
+/* ---------- STATS ---------- */
+function plage(){
+  if(per==="semaine"){
+    const d=lundi(ref); const f=new Date(d); f.setDate(f.getDate()+6);
+    return {d:iso(d), f:iso(f), titre:jj(d)+" → "+jj(f), dd:d};
   }
-};
-
-$("btnSave").onclick=async()=>{
-  $("errF").textContent="";
-  const instr=$("fInstr").value.trim().toUpperCase();
-  if(!instr){ $("errF").textContent="Indique l'instrument."; return; }
-  const c=calcul();
-  const m=Math.abs(n("fMontant"))||0;
-  const pnl = resultat==="tp"?m : resultat==="sl"?-m : 0;
-  const dt=new Date(jourSel+"T00:00:00");
-  const d={
-    date:jourSel, jour:JOURS[(dt.getDay()+6)%7], instrument:instr, sens:sens, tf:$("fTf").value,
-    entry:nv(n("fEntry")), sl:nv(n("fSL")), tp:nv(n("fTP")), lot:nv(n("fLot")), risque:nv(n("fRisk")), pip:nv(n("fPip")),
-    slPips:c.slPips, tpPips:c.tpPips, rr:c.rr,
-    resultat:resultat, pnl:pnl, emotion:$("fEmotion").value, commentaire:$("fCom").value.trim()
-  };
-  try{
-    if(editId){ await updateDoc(doc(db,"users",user.uid,"trades",editId), d); }
-    else { d.creeLe=Date.now(); await addDoc(collection(db,"users",user.uid,"trades"), d); }
-    montrer("vueJour");
-  }catch(e){ $("errF").textContent="Erreur : "+(e.code||e.message); }
-};
-
-function msg(c){
-  if(c.includes("invalid-email")) return "Adresse e-mail invalide.";
-  if(c.includes("weak-password")) return "Mot de passe trop court (6 caractères minimum).";
-  if(c.includes("email-already-in-use")) return "Cet e-mail a déjà un compte.";
-  if(c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found")) return "E-mail ou mot de passe incorrect.";
-  return "Erreur : "+c;
+  if(per==="mois"){
+    const d=new Date(ref.getFullYear(),ref.getMonth(),1);
+    const f=new Date(ref.getFullYear(),ref.getMonth()+1,0);
+    return {d:iso(d), f:iso(f), titre:MOIS[d.getMonth()]+" "+d.getFullYear(), dd:d};
+  }
+  if(per==="annee"){
+    const y=ref.getFullYear();
+    return {d:y+"-01-01", f:y+"-12-31", titre:String(y), dd:new Date(y,0,1)};
+  }
+  return {d:"0000-01-01", f:"9999-12-31", titre:"Depuis le début", dd:null};
 }
-$("btnInscrire").onclick=async()=>{ $("err").textContent=""; try{ await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("mdp").value); }catch(e){ $("err").textContent=msg(e.code); } };
-$("btnConnexion").onclick=async()=>{ $("err").textContent=""; try{ await signInWithEmailAndPassword(auth,$("email").value.trim(),$("mdp").value); }catch(e){ $("err").textContent=msg(e.code); } };
-$("btnQuitter").onclick=()=>signOut(auth);
 
-onAuthStateChanged(auth, u=>{
-  user=u;
-  $("connexion").classList.toggle("hidden", !!u);
-  $("app").classList.toggle("hidden", !u);
-  if(stop){ stop(); stop=null; }
-  if(u){
-    stop=onSnapshot(collection(db,"users",u.uid,"trades"), snap=>{
-      trades=snap.docs.map(d=>({id:d.id,...d.data()}));
-      rafraichir();
-    });
-    montrer("vueSemaine");
-  } else { trades=[]; }
-});
-</script>
-</body>
-  </html>
+function courbe(vals){
+  const W=340,H=170,L=46,R=12,T=12,B=14;
+  const mx=Math.max(0,...vals), mn=Math.min(0,...vals);
+  const rng=(mx-mn)||1;
+  const x=i=>L+(vals.length>1? i*(W-L-R)/(vals.length-1):0);
+  const y=v=>T+(mx-v)*(H-T-B)/rng;
+  const pts=vals.map((v,i)=>x(i).toFixed(1)+","+y(v).toFixed(1)).join(" ");
+  const lt=(v)=>'<text x="'+(L-5)+'" y="'+(y(v)+4)+'" font-size="10" text-anchor="end" fill="#64748b">'+v.toFixed(0)+'</text>';
+  let s='<svg viewBox="0 0 '+W+' '+H+'">';
+  s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="#cbd5e1" stroke-dasharray="4"/>';
+  s+=lt(mx);
+  if(mn<0) s+=lt(mn);
+  if(mx>0&&mn<0) s+=lt(0);
+  s+='<polyline points="'+pts+'" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round"/>';
+  const last=vals[vals.length-1];
+  s+='<circle cx="'+x(vals.length-1)+'" cy="'+y(last)+'" r="4" fill="'+(last>=0?"#16a34a":"#dc2626")+'"/>';
+  return s+'</svg>';
+}
+
+function barres(g){
+  const W=340,H=170,L=46,R=12,T=12,B=22;
+  const vs=g.map(a=>a.v);
+  const mx=Math.max(0,...vs), mn=Math.min(0,...vs);
+  const rng=(mx-mn)||1;
+  const y=v=>T+(mx-v)*(H-T-B)/rng;
+  const sl=(W-L-R)/g.length;
+  const bw=Math.max(2,Math.min(28,sl*0.7));
+  const step=g.length<=12?1:Math.ceil(g.length/8);
+  let s='<svg viewBox="0 0 '+W+' '+H+'">';
+  s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="#cbd5e1"/>';
+  s+='<text x="'+(L-5)+'" y="'+(y(mx)+4)+'" font-size="10" text-anchor="end" fill="#64748b">'+mx.toFixed(0)+'</text>';
+  if(mn<0) s+='<text x="'+(L-5)+'" y="'+(y(mn)+4)+'" font-size="10" text-anchor="end" fill="#64748b">'+mn.toFixed(0)+'</text>';
+  g.forEach((a,i)=>{
+    const cx=L+sl*i+sl/2;
+    const y0=y(0), y1=y(a.v);
+    const col=a.v>0?"#16a34a":a.v<0?"#dc2626":"#cbd5e1";
+    s+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+Math.min(y0,y1).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1,Math.abs(y1-y0)).toFixed(1)+'" fill="'+col+'" rx="2"/>';
+    if(i%step===0) s+='<text x="'+cx.toFixed(1)+'" y="'+(H-6)+'" font-size="10" text-anchor="middle" fill="#64748b">'+esc(a.l)+'</text>';
+  });
+  return s+'</svg>';
+}
+
+function donut(g,p,net){
+  const tot=g+p, C=2*Math.PI*50, fr=tot>0?g/tot:0;
+  let s='<svg viewBox="0 0 140 140" style="max-width:200px;margin:0 auto">';
+  s+='<circle cx="70" cy="70" r="50" fill="none" stroke="'+(tot>0?"#dc2626":"#e2e8f0")+'" stroke-width="16"/>';
+  if(tot>0) s+='<circle cx="70" cy="70" r="50" fill="none" stroke="#16a34a" stroke-width="16" stroke-dasharray="'+(C*fr).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 70 70)"/>';
+  s+='<text x="70" y="68" text-anchor="middle" font-size="15" font-weight="bold" fill="'+(n
