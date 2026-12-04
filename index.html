@@ -9,44 +9,133 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#fff;color:#0f172a}
-.box{max-width:420px;margin:0 auto;padding:40px 20px}
+body{margin:0;font-family:Arial,sans-serif;background:#f8fafc;color:#0f172a}
+.hidden{display:none!important}
+.box{max-width:480px;margin:0 auto;padding:16px}
 h1{color:#2563eb;text-align:center;margin-bottom:4px}
-.sub{text-align:center;color:#64748b;margin-bottom:30px}
-input{width:100%;padding:14px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
-button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:16px;font-weight:bold}
-.lien{background:none;color:#2563eb;font-weight:normal}
+.sub{text-align:center;color:#64748b;margin-bottom:24px}
+header{background:#2563eb;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:18px}
+header button{background:#fff;color:#2563eb;font-size:13px;padding:8px 12px}
+button{font-size:16px;border:0;border-radius:10px;padding:12px;font-weight:bold;cursor:pointer}
+.btn{width:100%;background:#2563eb;color:#fff;margin-top:10px}
+.btn2{width:100%;background:#e2e8f0;color:#0f172a;margin-top:10px}
+.lien{background:none;color:#2563eb;font-weight:normal;padding:8px 0}
+.fl{background:#e2e8f0;color:#0f172a;width:48px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.nav div{flex:1;text-align:center;font-weight:bold}
+.carte{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:10px}
+.jour{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.pos{color:#16a34a}.neg{color:#dc2626}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.choix{display:flex;gap:6px;margin-top:4px}
+.choix button{flex:1;background:#fff;border:1px solid #cbd5e1;color:#0f172a;padding:10px 2px;font-size:13px}
+.choix button.on{color:#fff}
+.b-buy.on{background:#2563eb;border-color:#2563eb}
+.b-sell.on{background:#0f172a;border-color:#0f172a}
+.r-tp.on{background:#16a34a;border-color:#16a34a}
+.r-sl.on{background:#dc2626;border-color:#dc2626}
+.r-be.on{background:#64748b;border-color:#64748b}
+.r-en.on{background:#2563eb;border-color:#2563eb}
+label{display:block;font-size:13px;color:#64748b;margin-top:10px}
+select,input,textarea{width:100%;padding:12px;margin:4px 0;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;font-family:inherit;background:#fff}
+.calc{background:#eff6ff;border-radius:10px;padding:10px;font-size:14px;margin-top:10px}
+.badge{font-size:12px;padding:3px 8px;border-radius:20px;color:#fff;margin-left:6px}
 .err{color:#dc2626;font-size:14px;min-height:20px}
-.hidden{display:none}
+.mini{display:flex;gap:8px;margin-top:10px}
+.mini button{flex:1;padding:8px;font-size:13px;background:#e2e8f0;color:#0f172a}
+h2{margin:8px 0}
+small{color:#64748b}
 </style>
 </head>
 <body>
-<div class="box">
+
+<div id="connexion" class="box">
 <h1>DJAMAS ELIO</h1>
 <div class="sub">Journal de trading</div>
-
-<div id="connexion">
 <input id="email" type="email" placeholder="Adresse e-mail">
 <input id="mdp" type="password" placeholder="Mot de passe (6 caractères min.)">
 <div class="err" id="err"></div>
-<button id="btnConnexion">Se connecter</button>
-<button class="lien" id="btnInscrire">Créer mon compte</button>
+<button class="btn" id="btnConnexion">Se connecter</button>
+<button class="lien" style="width:100%" id="btnInscrire">Créer mon compte</button>
 </div>
 
-<div id="accueil" class="hidden">
-<p>Bienvenue, <b id="qui"></b></p>
-<p>Ton compte fonctionne. 🎉</p>
-<button id="btnQuitter">Se déconnecter</button>
+<div id="app" class="hidden">
+<header><b>DJAMAS ELIO</b><button id="btnQuitter">Déconnexion</button></header>
+<div class="box">
+
+<div id="vueSemaine">
+<div class="nav"><button class="fl" id="prev">◀</button><div id="titreSemaine"></div><button class="fl" id="next">▶</button></div>
+<div id="jours"></div>
+<div class="carte" id="totalSemaine"></div>
+</div>
+
+<div id="vueJour" class="hidden">
+<button class="lien" id="retourSemaine">← Retour à la semaine</button>
+<h2 id="titreJour"></h2>
+<button class="btn" id="btnNouveau">+ Ajouter un trade</button>
+<div id="listeTrades" style="margin-top:12px"></div>
+</div>
+
+<div id="vueForm" class="hidden">
+<button class="lien" id="retourJour">← Annuler</button>
+<h2 id="titreForm"></h2>
+
+<label>Instrument</label>
+<input id="fInstr" list="listeInstr" placeholder="GOLD, EURUSD, BTCUSD...">
+<datalist id="listeInstr"><option value="GOLD"><option value="EURUSD"><option value="GBPUSD"><option value="USDJPY"><option value="BTCUSD"><option value="NAS100"></datalist>
+
+<label>Position</label>
+<div class="choix" id="cSens"><button class="b-buy on" data-v="BUY">BUY</button><button class="b-sell" data-v="SELL">SELL</button></div>
+
+<label>Timeframe</label>
+<select id="fTf"><option>M1</option><option>M3</option><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select>
+
+<div class="row">
+<div><label>Entry</label><input id="fEntry" type="number" step="any" inputmode="decimal"></div>
+<div><label>Stop Loss</label><input id="fSL" type="number" step="any" inputmode="decimal"></div>
+</div>
+<div class="row">
+<div><label>Take Profit</label><input id="fTP" type="number" step="any" inputmode="decimal"></div>
+<div><label>Taille du lot</label><input id="fLot" type="number" step="any" inputmode="decimal"></div>
+</div>
+<div class="row">
+<div><label>Risque ($)</label><input id="fRisk" type="number" step="any" inputmode="decimal"></div>
+<div><label>Valeur d'un pip (prix)</label><input id="fPip" type="number" step="any" inputmode="decimal"></div>
+</div>
+<div class="calc" id="calc">Remplis Entry, SL et TP pour voir les pips et le RR.</div>
+
+<label>Résultat</label>
+<div class="choix" id="cRes">
+<button class="r-en on" data-v="encours">En cours</button>
+<button class="r-tp" data-v="tp">TP atteint</button>
+<button class="r-sl" data-v="sl">SL atteint</button>
+<button class="r-be" data-v="be">Break even</button>
+</div>
+
+<label>Montant gagné ou perdu ($), sans le signe</label>
+<input id="fMontant" type="number" step="any" inputmode="decimal">
+
+<label>État émotionnel</label>
+<select id="fEmotion"><option value="">—</option><option>Confiant</option><option>Calme</option><option>Stressé</option><option>Peureux</option><option>Impatient</option><option>Trop excité</option><option>Frustré</option><option>Fatigué</option></select>
+
+<label>Commentaire personnel</label>
+<textarea id="fCom" rows="3"></textarea>
+
+<div class="err" id="errF"></div>
+<button class="btn" id="btnSave">Enregistrer le trade</button>
+<button class="btn2" id="btnAnnuler">Annuler</button>
+</div>
+
 </div>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js");
-}
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js"); }
 
 const app = initializeApp({
   apiKey: "AIzaSyAqfbmgnpgIbUpmMYhMM0APy9NfVfeOyS4",
@@ -57,33 +146,184 @@ const app = initializeApp({
   appId: "1:353913986918:web:47906e0a462b5def4c72a7"
 });
 const auth = getAuth(app);
+const db = getFirestore(app);
 const $ = id => document.getElementById(id);
+
+const JOURS = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi"];
+const pad = x => String(x).padStart(2,"0");
+const iso = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const jj = d => pad(d.getDate())+"/"+pad(d.getMonth()+1);
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const argent = v => (v>0?"+":"")+v.toFixed(2)+" $";
+const cls = v => v>0?"pos":v<0?"neg":"";
+const n = id => parseFloat(String($(id).value).replace(",","."));
+const nv = x => isNaN(x)?null:x;
+const val = v => v==null?"":v;
+function lundi(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
+
+let user=null, trades=[], stop=null, semaine=lundi(new Date()), jourSel=null, editId=null, sens="BUY", resultat="encours";
+
+function montrer(nom){
+  ["vueSemaine","vueJour","vueForm"].forEach(v=>$(v).classList.toggle("hidden", v!==nom));
+  if(nom==="vueSemaine") rendreSemaine();
+  if(nom==="vueJour") rendreJour();
+  window.scrollTo(0,0);
+}
+function rafraichir(){
+  if(!$("vueSemaine").classList.contains("hidden")) rendreSemaine();
+  if(!$("vueJour").classList.contains("hidden")) rendreJour();
+}
+
+function rendreSemaine(){
+  const fin=new Date(semaine); fin.setDate(fin.getDate()+4);
+  $("titreSemaine").textContent = jj(semaine)+" → "+jj(fin);
+  let h="", total=0, nb=0;
+  for(let i=0;i<5;i++){
+    const d=new Date(semaine); d.setDate(d.getDate()+i);
+    const ds=iso(d);
+    const l=trades.filter(t=>t.date===ds);
+    const net=l.reduce((s,t)=>s+(t.pnl||0),0);
+    total+=net; nb+=l.length;
+    h+='<div class="carte jour" data-date="'+ds+'"><div><b>'+JOURS[i]+'</b><br><small>'+jj(d)+' · '+l.length+' trade'+(l.length>1?'s':'')+'</small></div><div class="'+cls(net)+'"><b>'+argent(net)+'</b></div></div>';
+  }
+  $("jours").innerHTML=h;
+  $("totalSemaine").innerHTML='Résultat de la semaine : <b class="'+cls(total)+'">'+argent(total)+'</b> · '+nb+' trade'+(nb>1?'s':'');
+}
+
+function badge(r){
+  if(r==="tp") return '<span class="badge" style="background:#16a34a">TP</span>';
+  if(r==="sl") return '<span class="badge" style="background:#dc2626">SL</span>';
+  if(r==="be") return '<span class="badge" style="background:#64748b">BE</span>';
+  return '<span class="badge" style="background:#2563eb">En cours</span>';
+}
+
+function rendreJour(){
+  const dt=new Date(jourSel+"T00:00:00");
+  $("titreJour").textContent = JOURS[(dt.getDay()+6)%7]+" "+jj(dt);
+  const l=trades.filter(t=>t.date===jourSel).sort((a,b)=>(a.creeLe||0)-(b.creeLe||0));
+  if(!l.length){ $("listeTrades").innerHTML='<div class="carte"><small>Aucun trade ce jour-là.</small></div>'; return; }
+  $("listeTrades").innerHTML = l.map(t=>
+    '<div class="carte"><div style="display:flex;justify-content:space-between"><div><b>'+esc(t.instrument)+'</b> '+esc(t.sens)+' · '+esc(t.tf)+badge(t.resultat)+'</div><b class="'+cls(t.pnl||0)+'">'+argent(t.pnl||0)+'</b></div>'+
+    '<small>'+(t.rr!=null?'RR 1:'+t.rr+' · ':'')+(t.risque!=null?'Risque '+t.risque+' $ · ':'')+(t.emotion?esc(t.emotion):'')+'</small>'+
+    (t.commentaire?'<div style="margin-top:6px;font-size:14px">'+esc(t.commentaire)+'</div>':'')+
+    '<div class="mini"><button data-a="edit" data-id="'+t.id+'">Modifier</button><button data-a="del" data-id="'+t.id+'">Supprimer</button></div></div>'
+  ).join("");
+}
+
+function pipDefaut(s){
+  s=s.toUpperCase();
+  if(s.includes("JPY")) return 0.01;
+  if(s.includes("GOLD")||s.includes("XAU")) return 0.1;
+  if(s.includes("BTC")) return 1;
+  if(!s) return "";
+  return 0.0001;
+}
+
+function calcul(){
+  const e=n("fEntry"), s=n("fSL"), t=n("fTP"), p=n("fPip");
+  const r={slPips:null,tpPips:null,rr:null};
+  if(p>0){
+    if(!isNaN(e)&&!isNaN(s)) r.slPips=Math.round(Math.abs(e-s)/p*10)/10;
+    if(!isNaN(e)&&!isNaN(t)) r.tpPips=Math.round(Math.abs(e-t)/p*10)/10;
+  }
+  if(r.slPips>0&&r.tpPips!=null) r.rr=Math.round(r.tpPips/r.slPips*100)/100;
+  const parts=[];
+  if(r.slPips!=null) parts.push("SL : "+r.slPips+" pips");
+  if(r.tpPips!=null) parts.push("TP : "+r.tpPips+" pips");
+  if(r.rr!=null) parts.push("RR : 1:"+r.rr);
+  $("calc").textContent = parts.length ? parts.join("  ·  ") : "Remplis Entry, SL, TP et la valeur d'un pip pour voir les pips et le RR.";
+  return r;
+}
+
+function marquer(sel,v){ document.querySelectorAll(sel+" button").forEach(b=>b.classList.toggle("on", b.dataset.v===v)); }
+
+function ouvrirForm(t){
+  editId = t?t.id:null;
+  $("titreForm").textContent = t?"Modifier le trade":"Nouveau trade";
+  $("fInstr").value = t?t.instrument:"";
+  sens = t?t.sens:"BUY"; marquer("#cSens",sens);
+  $("fTf").value = t?t.tf:"M15";
+  $("fEntry").value = t?val(t.entry):"";
+  $("fSL").value = t?val(t.sl):"";
+  $("fTP").value = t?val(t.tp):"";
+  $("fLot").value = t?val(t.lot):"";
+  $("fRisk").value = t?val(t.risque):"";
+  $("fPip").value = t?val(t.pip):"";
+  resultat = t?t.resultat:"encours"; marquer("#cRes",resultat);
+  $("fMontant").value = t&&t.pnl?Math.abs(t.pnl):"";
+  $("fEmotion").value = t?(t.emotion||""):"";
+  $("fCom").value = t?(t.commentaire||""):"";
+  $("errF").textContent="";
+  calcul();
+  montrer("vueForm");
+}
+
+document.querySelectorAll("#cSens button").forEach(b=>b.onclick=()=>{sens=b.dataset.v;marquer("#cSens",sens);});
+document.querySelectorAll("#cRes button").forEach(b=>b.onclick=()=>{resultat=b.dataset.v;marquer("#cRes",resultat);});
+["fEntry","fSL","fTP","fPip"].forEach(id=>$(id).oninput=calcul);
+$("fInstr").oninput=()=>{$("fPip").value=pipDefaut($("fInstr").value);calcul();};
+
+$("prev").onclick=()=>{semaine.setDate(semaine.getDate()-7);rendreSemaine();};
+$("next").onclick=()=>{semaine.setDate(semaine.getDate()+7);rendreSemaine();};
+$("jours").onclick=e=>{const c=e.target.closest(".jour");if(!c)return;jourSel=c.dataset.date;montrer("vueJour");};
+$("retourSemaine").onclick=()=>montrer("vueSemaine");
+$("btnNouveau").onclick=()=>ouvrirForm(null);
+$("retourJour").onclick=()=>montrer("vueJour");
+$("btnAnnuler").onclick=()=>montrer("vueJour");
+$("listeTrades").onclick=async e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  const id=b.dataset.id;
+  if(b.dataset.a==="edit") ouvrirForm(trades.find(t=>t.id===id));
+  if(b.dataset.a==="del" && confirm("Supprimer ce trade ?")){
+    try{ await deleteDoc(doc(db,"users",user.uid,"trades",id)); }catch(err){ alert("Erreur : "+err.code); }
+  }
+};
+
+$("btnSave").onclick=async()=>{
+  $("errF").textContent="";
+  const instr=$("fInstr").value.trim().toUpperCase();
+  if(!instr){ $("errF").textContent="Indique l'instrument."; return; }
+  const c=calcul();
+  const m=Math.abs(n("fMontant"))||0;
+  const pnl = resultat==="tp"?m : resultat==="sl"?-m : 0;
+  const dt=new Date(jourSel+"T00:00:00");
+  const d={
+    date:jourSel, jour:JOURS[(dt.getDay()+6)%7], instrument:instr, sens:sens, tf:$("fTf").value,
+    entry:nv(n("fEntry")), sl:nv(n("fSL")), tp:nv(n("fTP")), lot:nv(n("fLot")), risque:nv(n("fRisk")), pip:nv(n("fPip")),
+    slPips:c.slPips, tpPips:c.tpPips, rr:c.rr,
+    resultat:resultat, pnl:pnl, emotion:$("fEmotion").value, commentaire:$("fCom").value.trim()
+  };
+  try{
+    if(editId){ await updateDoc(doc(db,"users",user.uid,"trades",editId), d); }
+    else { d.creeLe=Date.now(); await addDoc(collection(db,"users",user.uid,"trades"), d); }
+    montrer("vueJour");
+  }catch(e){ $("errF").textContent="Erreur : "+(e.code||e.message); }
+};
 
 function msg(c){
   if(c.includes("invalid-email")) return "Adresse e-mail invalide.";
   if(c.includes("weak-password")) return "Mot de passe trop court (6 caractères minimum).";
   if(c.includes("email-already-in-use")) return "Cet e-mail a déjà un compte.";
   if(c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found")) return "E-mail ou mot de passe incorrect.";
-  return "Erreur : " + c;
+  return "Erreur : "+c;
 }
+$("btnInscrire").onclick=async()=>{ $("err").textContent=""; try{ await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("mdp").value); }catch(e){ $("err").textContent=msg(e.code); } };
+$("btnConnexion").onclick=async()=>{ $("err").textContent=""; try{ await signInWithEmailAndPassword(auth,$("email").value.trim(),$("mdp").value); }catch(e){ $("err").textContent=msg(e.code); } };
+$("btnQuitter").onclick=()=>signOut(auth);
 
-$("btnInscrire").onclick = async () => {
-  $("err").textContent = "";
-  try { await createUserWithEmailAndPassword(auth, $("email").value.trim(), $("mdp").value); }
-  catch(e){ $("err").textContent = msg(e.code); }
-};
-$("btnConnexion").onclick = async () => {
-  $("err").textContent = "";
-  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("mdp").value); }
-  catch(e){ $("err").textContent = msg(e.code); }
-};
-$("btnQuitter").onclick = () => signOut(auth);
-
-onAuthStateChanged(auth, user => {
-  $("connexion").classList.toggle("hidden", !!user);
-  $("accueil").classList.toggle("hidden", !user);
-  if(user) $("qui").textContent = user.email;
+onAuthStateChanged(auth, u=>{
+  user=u;
+  $("connexion").classList.toggle("hidden", !!u);
+  $("app").classList.toggle("hidden", !u);
+  if(stop){ stop(); stop=null; }
+  if(u){
+    stop=onSnapshot(collection(db,"users",u.uid,"trades"), snap=>{
+      trades=snap.docs.map(d=>({id:d.id,...d.data()}));
+      rafraichir();
+    });
+    montrer("vueSemaine");
+  } else { trades=[]; }
 });
 </script>
 </body>
-</html>
+  </html>
