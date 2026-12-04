@@ -5,12 +5,78 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DJAMAS ELIO</title>
 <style>
-body{font-family:Arial,sans-serif;background:#fff;color:#0f172a;text-align:center;padding:60px 20px}
-h1{color:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#fff;color:#0f172a}
+.box{max-width:420px;margin:0 auto;padding:40px 20px}
+h1{color:#2563eb;text-align:center;margin-bottom:4px}
+.sub{text-align:center;color:#64748b;margin-bottom:30px}
+input{width:100%;padding:14px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
+button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:16px;font-weight:bold}
+.lien{background:none;color:#2563eb;font-weight:normal}
+.err{color:#dc2626;font-size:14px;min-height:20px}
+.hidden{display:none}
 </style>
 </head>
 <body>
+<div class="box">
 <h1>DJAMAS ELIO</h1>
-<p>Journal de trading</p>
+<div class="sub">Journal de trading</div>
+
+<div id="connexion">
+<input id="email" type="email" placeholder="Adresse e-mail">
+<input id="mdp" type="password" placeholder="Mot de passe (6 caractères min.)">
+<div class="err" id="err"></div>
+<button id="btnConnexion">Se connecter</button>
+<button class="lien" id="btnInscrire">Créer mon compte</button>
+</div>
+
+<div id="accueil" class="hidden">
+<p>Bienvenue, <b id="qui"></b></p>
+<p>Ton compte fonctionne. 🎉</p>
+<button id="btnQuitter">Se déconnecter</button>
+</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyAqfbmgnpgIbUpmMYhMM0APy9NfVfeOyS4",
+  authDomain: "djamas-elio.firebaseapp.com",
+  projectId: "djamas-elio",
+  storageBucket: "djamas-elio.firebasestorage.app",
+  messagingSenderId: "353913986918",
+  appId: "1:353913986918:web:47906e0a462b5def4c72a7"
+});
+const auth = getAuth(app);
+const $ = id => document.getElementById(id);
+
+function msg(c){
+  if(c.includes("invalid-email")) return "Adresse e-mail invalide.";
+  if(c.includes("weak-password")) return "Mot de passe trop court (6 caractères minimum).";
+  if(c.includes("email-already-in-use")) return "Cet e-mail a déjà un compte.";
+  if(c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found")) return "E-mail ou mot de passe incorrect.";
+  return "Erreur : " + c;
+}
+
+$("btnInscrire").onclick = async () => {
+  $("err").textContent = "";
+  try { await createUserWithEmailAndPassword(auth, $("email").value.trim(), $("mdp").value); }
+  catch(e){ $("err").textContent = msg(e.code); }
+};
+$("btnConnexion").onclick = async () => {
+  $("err").textContent = "";
+  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("mdp").value); }
+  catch(e){ $("err").textContent = msg(e.code); }
+};
+$("btnQuitter").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, user => {
+  $("connexion").classList.toggle("hidden", !!user);
+  $("accueil").classList.toggle("hidden", !user);
+  if(user) $("qui").textContent = user.email;
+});
+</script>
 </body>
 </html>
